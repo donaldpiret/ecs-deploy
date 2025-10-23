@@ -140,16 +140,24 @@ append_run_vars() {
     CMD="${CMD} --launchtype=${INPUT_LAUNCH_TYPE}"
   fi
 
-  if [ -n "$INPUT_SECURITY_GROUP" ]; then # Security Group
-    CMD="${CMD} --securitygroup ${INPUT_SECURITY_GROUP}"
-  fi
+  if [ -n "$INPUT_SUBNET" ] && [ -n "$INPUT_SECURITY_GROUP" ]; then
+    ASSIGN_PUBLIC_IP="DISABLED"
+    [ "$INPUT_PUBLIC_IP" = "true" ] && ASSIGN_PUBLIC_IP="ENABLED"
 
-  if [ -n "$INPUT_SUBNET" ]; then # Subnet
-    CMD="${CMD} --subnet ${INPUT_SUBNET}"
-  fi
+    NETWORK_CONFIG=$(cat <<EOF
+{
+  "awsvpcConfiguration": {
+    "subnets": ["${INPUT_SUBNET}"],
+    "securityGroups": ["${INPUT_SECURITY_GROUP}"],
+    "assignPublicIp": "${ASSIGN_PUBLIC_IP}"
+  }
+}
+EOF
+)
 
-  if [ "$INPUT_public_ip" = "true" ]; then
-    CMD="${CMD} --public-ip"
+    CMD="${CMD} --network-configuration '${NETWORK_CONFIG}'"
+  else
+    echo "Skipping network configuration: subnet or security group not provided."
   fi
 }
 
